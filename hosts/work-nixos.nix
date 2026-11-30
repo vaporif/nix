@@ -22,7 +22,7 @@
     };
     gitlab.enable = true;
     claude.agentLimits = {
-      swapMax = "2G";
+      swapMax = "4G";
       maxTeammates = 3;
     };
     mattermost.enable = true;

@@ -156,18 +156,46 @@
   codeMcpModule = inputs.mcp-servers-nix.lib.evalModule pkgs codeMcpConfig;
   desktopMcpServersConfig = desktopMcpModule.config.configFile;
 
-  # On darwin, inject the unity-mcp HTTP entry pointing at the launchd-managed
-  # standalone server (see the note above). The server default port is 8080 and
-  # FastMCP serves the MCP protocol at /mcp.
+  # Each stdio server is a separate process per Claude instance (~100 MB for
+  # nixos, ~80 MB for context7), all charged to agents.slice. With sharedMcp
+  # they run once as user services outside the slice and every instance
+  # connects over loopback.
+  sharedMcp = pkgs.stdenv.hostPlatform.isLinux && cfg.claude.enable && cfg.claude.sharedMcp.enable;
+  sharedMcpPorts = {
+    nixos = 8811;
+    context7 = 8812;
+  };
+
+  # context7's HTTP mode takes the API key per request rather than from its own
+  # env, so the daemon holds no secret and each client sends its key. Inside
+  # the sandbox the key arrives as CONTEXT7_API_KEY; /run/secrets is not bound.
+  context7Headers = pkgs.writeShellScript "context7-mcp-headers" ''
+    key="''${CONTEXT7_API_KEY:-${lib.optionalString (cfg.secrets.context7-key != null) "$(cat ${cfg.secrets.context7-key} 2>/dev/null)"}}"
+    if [[ -n "$key" ]]; then
+      ${lib.getExe pkgs.jq} -cn --arg k "$key" '{Authorization: ("Bearer " + $k)}'
+    else
+      echo '{}'
+    fi
+  '';
+
+  # unity-mcp: launchd-managed standalone server on darwin (see the note
+  # above); default port 8080, FastMCP serves the protocol at /mcp.
+  codeMcpHttpOverrides =
+    lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+      | .mcpServers["unity-mcp"] = {type: "http", url: "http://127.0.0.1:8080/mcp"}
+    ''
+    + lib.optionalString sharedMcp ''
+      | .mcpServers.nixos = {type: "http", url: "http://127.0.0.1:${toString sharedMcpPorts.nixos}/mcp"}
+      | .mcpServers.context7 = {type: "http", url: "http://127.0.0.1:${toString sharedMcpPorts.context7}/mcp", headersHelper: "${context7Headers}"}
+    '';
+
   codeMcpServersConfig =
-    if pkgs.stdenv.hostPlatform.isDarwin
-    then
+    if codeMcpHttpOverrides == ""
+    then codeMcpModule.config.configFile
+    else
       pkgs.runCommand "managed-mcp.json" {} ''
-        ${lib.getExe pkgs.jq} \
-          '.mcpServers["unity-mcp"] = {type: "http", url: "http://127.0.0.1:8080/mcp"}' \
-          ${codeMcpModule.config.configFile} > $out
-      ''
-    else codeMcpModule.config.configFile;
+        ${lib.getExe pkgs.jq} '. ${codeMcpHttpOverrides}' ${codeMcpModule.config.configFile} > $out
+      '';
   codexServerEnvVars = {
     tavily = ["TAVILY_API_KEY"];
     context7 = ["CONTEXT7_API_KEY"];
@@ -202,6 +230,40 @@ in {
   config = {
     custom = {
       inherit desktopMcpServersConfig codeMcpServersConfig codexMcpServers;
+    };
+
+    systemd.user.services = lib.mkIf sharedMcp {
+      mcp-nixos = {
+        Unit.Description = "mcp-nixos shared HTTP server";
+        Service = {
+          ExecStart = lib.getExe mcp-nixos-package;
+          Environment = [
+            "MCP_NIXOS_TRANSPORT=http"
+            "MCP_NIXOS_HOST=127.0.0.1"
+            "MCP_NIXOS_PORT=${toString sharedMcpPorts.nixos}"
+            # No session state, so clients survive a daemon restart.
+            "MCP_NIXOS_STATELESS_HTTP=1"
+          ];
+          Restart = "on-failure";
+          RestartSec = 5;
+          MemoryMax = "512M";
+        };
+        Install.WantedBy = ["default.target"];
+      };
+      # Binds every interface (no host option); the NixOS firewall only admits 22.
+      mcp-context7 = {
+        Unit.Description = "context7 MCP shared HTTP server";
+        Service = {
+          ExecStart = "${lib.getExe context7-mcp-package} --transport http --port ${toString sharedMcpPorts.context7}";
+          # Default "required" rejects keyless requests; observe lets a client
+          # without a key fall back to anonymous access, like stdio does.
+          Environment = ["MCP_AUTH_ENFORCEMENT=observe"];
+          Restart = "on-failure";
+          RestartSec = 5;
+          MemoryMax = "512M";
+        };
+        Install.WantedBy = ["default.target"];
+      };
     };
   };
 }

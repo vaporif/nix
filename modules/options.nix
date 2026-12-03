@@ -151,6 +151,7 @@ in {
         default = true;
         description = "Write a state glyph into the terminal tab title from Claude Code hooks (working / waiting on you / done), so a background tab shows what that session needs. Takes the tab title over from Claude's own topic title.";
       };
+      sharedMcp.enable = lib.mkEnableOption "one shared HTTP daemon (systemd user service, Linux only) for the nixos and context7 MCP servers, in place of a stdio copy per Claude Code instance. Codex keeps stdio";
       agentLimits = {
         swapMax = lib.mkOption {
           type = lib.types.nullOr lib.types.str;

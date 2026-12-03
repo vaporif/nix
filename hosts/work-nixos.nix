@@ -21,9 +21,12 @@
       publicKey = lib.mkForce "";
     };
     gitlab.enable = true;
-    claude.agentLimits = {
-      swapMax = "4G";
-      maxTeammates = 3;
+    claude = {
+      sharedMcp.enable = true;
+      agentLimits = {
+        swapMax = "4G";
+        maxTeammates = 3;
+      };
     };
     mattermost.enable = true;
     workSsh.enable = true;

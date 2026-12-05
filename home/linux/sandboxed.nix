@@ -43,6 +43,15 @@
     exit 127
   '';
 
+  # Claude Code runs every Bash tool call, hook and stdio MCP server as
+  # `$CLAUDE_CODE_SHELL_PREFIX '<command line>'`. Niceness is inherited, so
+  # ast-grep, test runners and anything else an agent starts lose each CPU to
+  # the TUIs instead of starving them. ionice is left out: the VM's disks use
+  # the `none` scheduler, which ignores it.
+  shellNice = pkgs.writeShellScript "claude-shell-nice" ''
+    exec ${lib.getExe' pkgs.coreutils "nice"} -n 10 ${lib.getExe pkgs.bash} -c "$1"
+  '';
+
   claudeLinux = pkgs.writeShellScriptBin "claude-sandboxed" ''
     bind_ro() { [[ -e "$1" ]] && args+=(--ro-bind "$1" "$1"); }
     bind_rw() { [[ -e "$1" ]] && args+=(--bind "$1" "$1"); }
@@ -175,6 +184,7 @@
       --setenv TERM "''${TERM:-xterm-256color}"
       --setenv PATH "${cargoIdle}/bin:''${PATH}"
       --setenv SHELL "''${SHELL:-/bin/sh}"
+      --setenv CLAUDE_CODE_SHELL_PREFIX "${shellNice}"
     )
     for var in LANG LC_ALL SSH_AUTH_SOCK \
                TUICR_BROKER \

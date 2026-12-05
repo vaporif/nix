@@ -30,6 +30,19 @@
     export CARGO_BUILD_JOBS
   '';
 
+  # Prepended to the sandbox PATH. SCHED_IDLE is inherited, so rustc, build
+  # scripts and their cc1plus all yield to the agent's own TUI. Putting the
+  # whole slice at idle instead starved the TUI along with its builds.
+  cargoIdle = pkgs.writeShellScriptBin "cargo" ''
+    self="$(readlink -f "$0")"
+    while IFS= read -r candidate; do
+      [[ "$(readlink -f "$candidate")" == "$self" ]] && continue
+      exec ${lib.getExe' pkgs.util-linux "chrt"} --idle 0 "$candidate" "$@"
+    done < <(type -ap cargo)
+    echo "cargo: not found on PATH" >&2
+    exit 127
+  '';
+
   claudeLinux = pkgs.writeShellScriptBin "claude-sandboxed" ''
     bind_ro() { [[ -e "$1" ]] && args+=(--ro-bind "$1" "$1"); }
     bind_rw() { [[ -e "$1" ]] && args+=(--bind "$1" "$1"); }
@@ -160,7 +173,7 @@
       --setenv HOME "$HOME"
       --setenv USER "''${USER:-$(id -un)}"
       --setenv TERM "''${TERM:-xterm-256color}"
-      --setenv PATH "''${PATH}"
+      --setenv PATH "${cargoIdle}/bin:''${PATH}"
       --setenv SHELL "''${SHELL:-/bin/sh}"
     )
     for var in LANG LC_ALL SSH_AUTH_SOCK \
@@ -280,7 +293,7 @@
       --setenv HOME "$HOME"
       --setenv USER "''${USER:-$(id -un)}"
       --setenv TERM "''${TERM:-xterm-256color}"
-      --setenv PATH "''${PATH}"
+      --setenv PATH "${cargoIdle}/bin:''${PATH}"
       --setenv SHELL "''${SHELL:-/bin/sh}"
     )
     for var in LANG LC_ALL SSH_AUTH_SOCK \
@@ -300,10 +313,15 @@ in {
     Unit.Description = "Sandboxed coding agents";
     Slice = {
       MemoryHigh = "9G";
+      # Keeps the agents' working set (TUIs included) from being reclaimed
+      # first whenever the host session needs memory.
+      MemoryLow = "1G";
       MemorySwapMax = lib.mkIf (cfg.claude.agentLimits.swapMax != null) cfg.claude.agentLimits.swapMax;
-      # SCHED_IDLE: agents only get CPU the interactive session leaves unused.
-      CPUWeight = "idle";
-      IOWeight = 10;
+      # Low but not idle: "idle" also starved the agent TUIs inside the slice.
+      # Builds are demoted per process by the cargo shim instead. IOWeight is
+      # left at the default: a low weight stalled the TUIs' swap-ins far more
+      # than it slowed the builds.
+      CPUWeight = 20;
     };
   };
 

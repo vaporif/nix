@@ -46,6 +46,11 @@
           exec ${lib.getExe context7-mcp-package}
         ''}";
       };
+      nixos = {
+        command = lib.getExe mcp-nixos-package;
+      };
+    }
+    // lib.optionalAttrs cfg.github.enable {
       github = {
         command = "${pkgs.writeShellScript "github-mcp-wrapper" ''
           export GITHUB_PERSONAL_ACCESS_TOKEN="''${GITHUB_PERSONAL_ACCESS_TOKEN:-$(${lib.getExe pkgs.gh} auth token)}"
@@ -53,9 +58,6 @@
             --toolsets=${lib.concatStringsSep "," githubToolsets} \
             --exclude-tools=${lib.concatStringsSep "," githubExcludeTools}
         ''}";
-      };
-      nixos = {
-        command = lib.getExe mcp-nixos-package;
       };
     }
     // lib.optionalAttrs cfg.qdrant.enable {

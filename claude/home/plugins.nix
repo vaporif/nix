@@ -296,13 +296,15 @@
 
   # Plugins to keep installed but disabled (skills/commands/agents not loaded).
   # Toggle by adding/removing names here — no rebuild of plugin sources needed.
-  disabledPlugins = [
-    "blockchain-web3"
-    "ralph-loop"
-    "security-scanning"
-    # enabled per project via .claude/settings.local.json in Unity repos
-    "unity"
-  ];
+  disabledPlugins =
+    [
+      "blockchain-web3"
+      "ralph-loop"
+      "security-scanning"
+      # enabled per project via .claude/settings.local.json in Unity repos
+      "unity"
+    ]
+    ++ config.custom.claude.extraDisabledPlugins;
 
   enabledPlugins = builtins.listToAttrs (map (p: {
       name = "${p.name}@nix-plugins";

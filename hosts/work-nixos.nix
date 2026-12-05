@@ -20,9 +20,13 @@
       name = lib.mkForce "";
       publicKey = lib.mkForce "";
     };
+    github.enable = false;
     gitlab.enable = true;
     claude = {
       sharedMcp.enable = true;
+      # A rust-analyzer per session indexed the whole workspace (~4G each) just
+      # to feed post-edit diagnostics; agents run cargo themselves anyway.
+      extraDisabledPlugins = ["rust-analyzer-lsp"];
       agentLimits = {
         swapMax = "4G";
         maxTeammates = 3;

@@ -11,7 +11,7 @@
   bubblewrap,
   binName ? "codex",
 }: let
-  version = "0.173.0";
+  version = "0.174.0";
 
   platformMap = {
     "aarch64-darwin" = "aarch64-apple-darwin";
@@ -25,10 +25,10 @@
     or (throw "codex is not supported on ${stdenv.hostPlatform.system}. Supported: aarch64-darwin, x86_64-darwin, x86_64-linux, aarch64-linux");
 
   nativeHashes = {
-    "aarch64-apple-darwin" = "17llmmiv8f6lw9c3xyyfr669h8pghi219dms2yyvpyr1x9c5avxq";
-    "x86_64-apple-darwin" = "1nzk6g8c9kbi1mkhgy7m2nh21wyngzf2fnwqy6xgmbczkvdg64iy";
-    "x86_64-unknown-linux-musl" = "06a6sb648mcm0ayfg505933x6h0ikkdh5dxacb1797cpq4y6wblz";
-    "aarch64-unknown-linux-musl" = "1k1rgk8bd27xllmg9pyxa29nv6h9hr74ghi830g1jgbq2fy2qp58";
+    "aarch64-apple-darwin" = "1l12na5hblqynf1jnmnbn63slga1k9ylpjig573zzjig38hyr6hj";
+    "x86_64-apple-darwin" = "0z4msm2xll9arj0vnm7v6fikcfhrvasz52pcc7ynn7npb4n92lma";
+    "x86_64-unknown-linux-musl" = "18dcakdfdmpqw63dvl3w4vdsmmxi2pga7m7pskj2ri790hr4097p";
+    "aarch64-unknown-linux-musl" = "0pr7f7ircvxdmpqyf18q92kspvzs8ini4y6vmkq7zgmsv9r1d78f";
   };
 
   nativeBinary = fetchurl {

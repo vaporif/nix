@@ -40,10 +40,9 @@ Any additional context, breaking changes, or follow-up tasks.
 
 **Present the title and description** for user to review/edit.
 
-**After user confirms**, create the PR using `mcp__github__create_pull_request` with:
-- owner/repo from `git remote get-url origin`
-- head: current branch (`git branch --show-current`)
-- base: main (or master if that's the default)
-- title and body from above
+**After user confirms**, create it with the forge CLI, passing the body through a quoted heredoc so the markdown survives:
+- GitHub: `gh pr create --base <base> --title "<title>" --body-file -`
+- GitLab: `glab mr create --target-branch <base> --title "<title>" --description "$(cat <<'EOF' ... EOF)" --yes`
+- base: main (or master if that's the default); the head is the current branch
 
 Return the PR URL when done.

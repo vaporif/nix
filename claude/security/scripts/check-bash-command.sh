@@ -180,6 +180,30 @@ case $FORCE_PUSH in
   ask) ask "git push with expansion or escape may hide a force flag — review." ;;
 esac
 
+# Forge-side force push. `gh api` and `glab api` are allowed wholesale, but
+# a `force=true` field rewrites a branch through the REST API (GitHub's
+# PATCH git/refs, GitLab's commits API), and `gh repo sync --force`
+# hard-resets the remote branch. A null token after a field flag could be
+# `force=true`, and --input sends a body we can't see, so both ask.
+FORGE_FORCE=$(jq -r '
+  def isFieldFlag: . == "-f" or . == "-F" or . == "--field" or . == "--raw-field";
+  [.[] | select(length > 1 and ((.[0] | split("/") | last) as $b | $b == "gh" or $b == "glab")) |
+    if .[1] == "api" then
+      (.[2:]) as $args |
+      if any($args[]; . != null and test("force=(true|1)$")) then "deny"
+      elif any($args[]; . != null and (. == "--input" or startswith("--input="))) then "ask"
+      elif any(range(1; $args | length); $args[. - 1] != null and ($args[. - 1] | isFieldFlag) and $args[.] == null) then "ask"
+      else empty end
+    elif .[0:3] == ["gh", "repo", "sync"] and any(.[3:][]; . == "--force") then "deny"
+    else empty end
+  ] | if index("deny") then "deny" elif index("ask") then "ask" else "" end
+' <<<"$CMDS")
+
+case $FORGE_FORCE in
+  deny) deny "Force-updating a branch through the forge API is denied." ;;
+  ask) ask "Forge API call with an opaque field or request body may force-update a branch — review." ;;
+esac
+
 # Pipe-fetch detection. Deny if any source command and any sink interpreter
 # both appear as CallExpr basenames in the same command sequence —
 # catches `curl x | sh`, `curl x; bash /tmp/x`, `wget x && python3 /tmp/x`.

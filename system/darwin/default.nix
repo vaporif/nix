@@ -44,7 +44,7 @@ in {
             (parryHook // {matcher = "Bash|Read|Write|Edit|Glob|Grep|WebFetch|WebSearch|apply_patch|mcp__.*";})
           ];
           PostToolUse = [
-            (parryHook // {matcher = "Bash|Read|WebFetch|Edit|apply_patch|mcp__github__get_file_contents|mcp__filesystem__read_file|mcp__filesystem__read_text_file";})
+            (parryHook // {matcher = "Bash|Read|WebFetch|Edit|apply_patch|mcp__filesystem__read_file|mcp__filesystem__read_text_file";})
           ];
           UserPromptSubmit = [
             (parryHook // {matcher = "";})

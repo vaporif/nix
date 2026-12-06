@@ -111,6 +111,10 @@ in {
         alwaysThinkingEnabled = true;
         skipDangerousModePermissionPrompt = true;
         teammateMode = "tmux";
+        # settings.json is a read-only store symlink, so /config can't persist these.
+        remoteControlAtStartup = true;
+        inputNeededNotifEnabled = true;
+        agentPushNotifEnabled = true;
         enabledMcpjsonServers = ["unity-mcp"];
         inherit (cfg.claude) enabledPlugins;
         statusLine = {
@@ -151,7 +155,7 @@ in {
             ]
             ++ lib.optional tabState (tabStateHook "")
             ++ lib.optionals isDarwin [
-              (parryHook // {matcher = "Read|WebFetch|Bash|mcp__github__get_file_contents|mcp__filesystem__read_file|mcp__filesystem__read_text_file";})
+              (parryHook // {matcher = "Read|WebFetch|Bash|mcp__filesystem__read_file|mcp__filesystem__read_text_file";})
             ];
 
           Notification = sec.hooks.Notification ++ lib.optional tabState (tabStateHook "");

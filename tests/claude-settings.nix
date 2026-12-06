@@ -217,7 +217,7 @@
           }
         ]
         ++ pkgs.lib.optionals isDarwin [
-          (parryHook // {matcher = "Read|WebFetch|Bash|mcp__github__get_file_contents|mcp__filesystem__read_file|mcp__filesystem__read_text_file";})
+          (parryHook // {matcher = "Read|WebFetch|Bash|mcp__filesystem__read_file|mcp__filesystem__read_text_file";})
         ];
       inherit (sec.hooks) Notification SessionStart;
       UserPromptSubmit =

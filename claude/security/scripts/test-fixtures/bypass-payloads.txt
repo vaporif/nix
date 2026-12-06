@@ -42,3 +42,10 @@ git push --force-with-lease=main origin main
 git push origin "$BRANCH"
 /usr/bin/git push origin +HEAD:main
 git status && git push -f
+gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc -F force=true
+gh api repos/o/r/git/refs/heads/main --method PATCH --field=force=true
+glab api -X POST projects/1/repository/commits -f branch=main -f force=true
+glab api projects/1/repository/commits -Fforce=1
+gh api -X PATCH repos/o/r/git/refs/heads/main -F "$FIELD"
+glab api -X POST projects/1/repository/commits --input body.json
+gh repo sync o/r --force

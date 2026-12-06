@@ -174,12 +174,7 @@ in {
       };
     };
     tmux.autoAttach = lib.mkEnableOption "auto-attach to a persistent tmux session on interactive SSH logins, keeping the shell and running programs alive across disconnects (e.g. the work VM)";
-    github.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "The GitHub MCP server for Claude Code, Claude Desktop and Codex. Off on the work VM, which lives on GitLab";
-    };
-    gitlab.enable = lib.mkEnableOption "GitLab integration (work VM only): the read-only GitLab MCP server and gitlab.nvim for in-editor merge-request review. Both read the API URL and token from the gitlab-api-url and gitlab-token sops secrets";
+    gitlab.enable = lib.mkEnableOption "GitLab integration (work VM only): glab (also inside the agent sandbox) and gitlab.nvim for in-editor merge-request review. Both read the API URL and token from the gitlab-api-url and gitlab-token sops secrets";
     mattermost.enable = lib.mkEnableOption "Mattermost in the terminal (work VM only): a matterircd user service bridging to IRC on localhost, and a weechat that logs into it. Reads host and access token from the mattermost-host and mattermost-token sops secrets (SAML-only server, so no password login); username and team come from the API";
     workSsh.enable = lib.mkEnableOption "the work SSH host blocks (bastion + ProxyJump hosts; work VM only). The ssh_config snippet lives in the ssh-work-config sops secret and is pulled in with Include, so work IPs stay out of the nix source";
     autotrash = {

@@ -44,17 +44,8 @@
       }
     ]
     ++ lib.optionals cfg.gitlab.enable [
-      {
-        env = "GITLAB_PERSONAL_ACCESS_TOKEN";
-        file = cfg.secrets.gitlab-token;
-      }
-      {
-        env = "GITLAB_API_URL";
-        file = cfg.secrets.gitlab-api-url;
-      }
-      # glab reads the same two secrets under its own variable names, and
-      # wants the bare host rather than the /api/v4 endpoint the MCP server
-      # takes. Mirrors the non-sandbox exports in home/common/shell.nix.
+      # glab wants the bare host, not the /api/v4 endpoint the secret holds.
+      # Mirrors the non-sandbox exports in home/common/shell.nix.
       {
         env = "GITLAB_TOKEN";
         file = cfg.secrets.gitlab-token;

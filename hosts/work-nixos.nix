@@ -20,7 +20,6 @@
       name = lib.mkForce "";
       publicKey = lib.mkForce "";
     };
-    github.enable = false;
     gitlab.enable = true;
     claude = {
       sharedMcp.enable = true;

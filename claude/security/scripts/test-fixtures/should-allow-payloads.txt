@@ -28,3 +28,8 @@ git push --no-force-with-lease origin main
 git merge feature/x
 git merge --no-ff feature/x
 gh pr merge 12 --squash
+gh api repos/o/r/pulls
+gh api -X POST repos/o/r/issues -f title=hi
+glab api projects/1/merge_requests
+glab mr create --title x --yes
+gh repo sync o/r

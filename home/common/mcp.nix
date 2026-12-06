@@ -16,25 +16,6 @@
 
   context7-mcp-package = inputs.mcp-servers-nix.packages.${pkgs.stdenv.hostPlatform.system}.context7-mcp;
 
-  # github-mcp-server ships 85 tools and defaults to a 44-tool set; every one of
-  # those names is spent in each session's prompt. Drop the `copilot` toolset,
-  # then exclude the write tools that duplicate the git/gh CLI. push_files and
-  # merge_pull_request stay: pushing and merging are allowed, and push_files
-  # can't force-update a ref, so it doesn't route around the force-push deny
-  # in claude/security. Yields 33 tools.
-  githubToolsets = ["context" "repos" "issues" "pull_requests" "users"];
-  githubExcludeTools = [
-    "create_or_update_file"
-    "delete_file"
-    "create_branch"
-    "create_repository"
-    "fork_repository"
-    "list_repository_collaborators"
-    "list_issue_fields"
-    "list_issue_types"
-    "sub_issue_write"
-  ];
-
   # Shared custom servers used by both Desktop and Code
   commonServers =
     {
@@ -48,16 +29,6 @@
       };
       nixos = {
         command = lib.getExe mcp-nixos-package;
-      };
-    }
-    // lib.optionalAttrs cfg.github.enable {
-      github = {
-        command = "${pkgs.writeShellScript "github-mcp-wrapper" ''
-          export GITHUB_PERSONAL_ACCESS_TOKEN="''${GITHUB_PERSONAL_ACCESS_TOKEN:-$(${lib.getExe pkgs.gh} auth token)}"
-          exec ${lib.getExe pkgs.github-mcp-server} stdio \
-            --toolsets=${lib.concatStringsSep "," githubToolsets} \
-            --exclude-tools=${lib.concatStringsSep "," githubExcludeTools}
-        ''}";
       };
     }
     // lib.optionalAttrs cfg.qdrant.enable {
@@ -80,16 +51,6 @@
         command = "${pkgs.writeShellScript "tavily-mcp-wrapper" ''
           export TAVILY_API_KEY="''${TAVILY_API_KEY:-$(cat ${cfg.secrets.tavily-key})}"
           exec ${lib.getExe inputs.mcp-servers-nix.packages.${pkgs.stdenv.hostPlatform.system}.tavily-mcp}
-        ''}";
-      };
-    }
-    // lib.optionalAttrs (cfg.gitlab.enable && cfg.secrets.gitlab-token != null && cfg.secrets.gitlab-api-url != null) {
-      gitlab = {
-        command = "${pkgs.writeShellScript "gitlab-mcp-wrapper" ''
-          export GITLAB_PERSONAL_ACCESS_TOKEN="''${GITLAB_PERSONAL_ACCESS_TOKEN:-$(cat ${cfg.secrets.gitlab-token})}"
-          export GITLAB_API_URL="''${GITLAB_API_URL:-$(cat ${cfg.secrets.gitlab-api-url})}"
-          export GITLAB_READ_ONLY_MODE=true
-          exec ${lib.getExe pkgs.gitlab-mcp}
         ''}";
       };
     };

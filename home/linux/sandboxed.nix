@@ -129,7 +129,7 @@
     bind_rw "$HOME/.cache/huggingface"
     bind_rw "$HOME/.cache/sccache"
     bind_rw "$HOME/.cargo"
-    bind_rw "$HOME/Repos"
+    bind_rw "$HOME/repos"
     bind_ro "$HOME/.local/share/gh"
     # tuicr-pane runs tuicr on the host; share its session store so
     # `tuicr review list/comments` inside the sandbox can see it.
@@ -264,7 +264,7 @@
     bind_rw "$HOME/.cache/sccache"
     bind_rw "$HOME/.cargo"
     bind_rw "$HOME/.ferrex"
-    bind_rw "$HOME/Repos"
+    bind_rw "$HOME/repos"
     bind_ro "$HOME/.local/share/gh"
 
     # Read-only home paths

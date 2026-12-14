@@ -10,7 +10,7 @@
   socat,
   binName ? "claude",
 }: let
-  version = "2.1.346";
+  version = "2.1.347";
 
   platformMap = {
     "aarch64-darwin" = "darwin-arm64";

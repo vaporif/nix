@@ -14,7 +14,7 @@ in {
 
   codex = final.callPackage ../pkgs/codex.nix {};
 
-  # Keys remapped to match codediff.nvim/review.nvim (]c ]f ]n, i/e/F/C, t, gg/gf/g?).
+  # Comment editor: Enter saves, ZZ/ZQ save/cancel. Review-pane keys live in home/common/tuicr.nix.
   tuicr = prev.tuicr.overrideAttrs (old: {
     patches = (old.patches or []) ++ [../patches/tuicr-keybindings.patch];
     # Wall-clock concurrency assertion (~300ms budget) fails under loaded builders.

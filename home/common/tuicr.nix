@@ -122,7 +122,8 @@
     mode_bg = c.base0D;
   };
 in {
-  # Keys are patched to match codediff.nvim/review.nvim, see overlays/packages.nix.
+  # Review-pane keys match codediff.nvim/review.nvim via [keys]; the comment
+  # editor (Enter saves, ZZ/ZQ) is not bindable and stays patched, see overlays/packages.nix.
   home.packages = [pkgs.tuicr sandboxShared.tuicrPane];
 
   xdg.configFile = {
@@ -133,6 +134,29 @@ in {
       comment_vim = true;
       q_quits = true;
       diff_view = "side-by-side";
+      keys = {
+        # "none" rows silence the warnings for the bare g/[/] these sequences displace.
+        normal = {
+          "g" = "none";
+          "gg" = "go-to-top";
+          "gf" = "edit-file";
+          "g?" = "help";
+          "[" = "none";
+          "]" = "none";
+          "]c" = "next-hunk";
+          "[c" = "prev-hunk";
+          "]f" = "next-file";
+          "[f" = "prev-file";
+          "]n" = "next-comment";
+          "[n" = "prev-comment";
+          "i" = "comment-line";
+          "e" = "edit-comment";
+          "F" = "comment-file";
+          "C" = "export";
+          "t" = "toggle-diff-view";
+        };
+        visual."i" = "comment-range";
+      };
     };
     "tuicr/themes/stylix.toml".source = toml.generate "tuicr-stylix.toml" theme;
   };

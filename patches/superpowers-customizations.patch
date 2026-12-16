@@ -187,19 +187,6 @@ index ac77129..fcf0b97 100644
  
  Use superpowers:finishing-a-development-branch.
  
-diff --git a/skills/requesting-code-review/SKILL.md b/skills/requesting-code-review/SKILL.md
-index 68d338a..f3beb86 100644
---- a/skills/requesting-code-review/SKILL.md
-+++ b/skills/requesting-code-review/SKILL.md
-@@ -57,7 +57,7 @@ HEAD_SHA=$(git rev-parse HEAD)
- 
- [Dispatch code reviewer subagent]
-   DESCRIPTION: Added verifyIndex() and repairIndex() with 4 issue types
--  PLAN_OR_REQUIREMENTS: Task 2 from docs/superpowers/plans/deployment-plan.md
-+  PLAN_OR_REQUIREMENTS: Task 2 from docs/plans/deployment-plan.md
-   BASE_SHA: a7981ec
-   HEAD_SHA: 3df7661
- 
 diff --git a/skills/subagent-driven-development/SKILL.md b/skills/subagent-driven-development/SKILL.md
 index ea170ed..ed60ec5 100644
 --- a/skills/subagent-driven-development/SKILL.md
@@ -455,7 +442,7 @@ index 4cf0275..113fb94 100644
  ```markdown
  # [Feature Name] Implementation Plan
  
--> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 +> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or `/team-feature` to implement this plan task-by-task, per the Execution Strategy below. Steps use checkbox (`- [ ]`) syntax — these are **persistent durable state**, not visual decoration. The executor edits the plan file in place: `- [ ]` → `- [x]` the instant a step verifies, before moving on. On resume (new session, crash, takeover), the executor scans existing `- [x]` marks and skips them — these steps are NOT redone. TodoWrite mirrors this state in-session; the plan file is the source of truth across sessions.
  
  **Goal:** [One sentence describing what this builds]
@@ -508,7 +495,7 @@ index 4cf0275..113fb94 100644
 -
 -```bash
 -git add tests/path/test.py src/path/file.py
--git commit -m "feat: add specific feature"
+-git commit -m "add specific feature"
 -```
  ````
  

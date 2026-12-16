@@ -163,14 +163,15 @@
     tavily = ["TAVILY_API_KEY"];
     context7 = ["CONTEXT7_API_KEY"];
   };
-  codexMcpServers = lib.mapAttrs (name: server:
-    lib.filterAttrs (_: value: value != null && value != {}) {
-      command = server.command or null;
-      args = server.args or [];
-      env = server.env or {};
-      env_vars = codexServerEnvVars.${name} or [];
-    })
-  codeMcpModule.config.settings.servers;
+  codexMcpServers =
+    lib.mapAttrs (name: server:
+      lib.filterAttrs (_: value: value != null && value != {}) {
+        command = server.command or null;
+        args = server.args or [];
+        env = server.env or {};
+        env_vars = codexServerEnvVars.${name} or [];
+      })
+    codeMcpModule.config.settings.servers;
 in {
   options.custom = {
     desktopMcpServersConfig = lib.mkOption {

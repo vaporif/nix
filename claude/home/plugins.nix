@@ -42,7 +42,9 @@
         'answers, run the spec review loop below, then hand it over'
       insertBefore '<HARD-GATE>' ${dir}/review-loop.md
       substituteInPlace "$f" --replace-fail \
-        '`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed.' \
+        '`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed by path
+      so nothing else already staged goes in with it:
+      `git add -- "<path>" && git commit -m "<message>" -- "<path>"`.' \
         '`docs/specs/YYYY-MM-DD-<topic>-design.md`. Do not commit it.'
       grep -q 'superpowers:writing-plans and no other skill' "$f" \
         || { echo "brainstorming no longer hands off to writing-plans" >&2; exit 1; }
@@ -254,13 +256,14 @@
       name = "nix";
       email = "nix@localhost";
     };
-    plugins = map (p:
-      {
-        inherit (p) name description;
-        source = "./${p.name}";
-      }
-      // lib.optionalAttrs (p ? lspServers) {inherit (p) lspServers;})
-    allPlugins;
+    plugins =
+      map (p:
+        {
+          inherit (p) name description;
+          source = "./${p.name}";
+        }
+        // lib.optionalAttrs (p ? lspServers) {inherit (p) lspServers;})
+      allPlugins;
   };
 
   installedPlugins = builtins.toJSON {

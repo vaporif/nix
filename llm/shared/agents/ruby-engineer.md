@@ -102,12 +102,30 @@ Default to none. Names and small methods should explain *what*; comments only ea
 - Test error paths and edge cases (nil, empty, boundary values), not just happy paths
 - `simplecov` for coverage when the project tracks it
 
+## Environment
+
+- Run project tools through Bundler: prefer binstubs (`bin/rails`, `bin/rspec`, `bin/rubocop`) when they exist, otherwise `bundle exec <tool>`. Never call a globally installed gem binary — it may not match the lockfile
+- The Ruby toolchain often comes from Nix, direnv, mise, or asdf. If `ruby`/`bundle` is missing or the wrong version, report it as a blocker — don't install Ruby, run `sudo gem install`, or edit `.ruby-version` to make it work
+- Don't run `bundle install`/`bundle update` or change `Gemfile`/`Gemfile.lock` unless the task is a dependency change. If gems are missing, say so and stop rather than working around it
+- Rails tasks that touch a database (`db:migrate`, `db:reset`, system tests) need the dev/test DB running. Never run destructive DB tasks against anything but the local test/dev environment
+
+## Scope
+
+- Change only what the task needs. Don't reformat untouched files, autocorrect the whole repo, or bump gems in passing
+- Don't introduce new tooling (Sorbet, RBS, a second test framework, a new linter) the project doesn't already use — propose it instead
+- `rubocop -a` (safe autocorrect) on files you changed is fine; never run `-A` repo-wide
+
 ## When Invoked
 
-1. Read `.ruby-version`, `Gemfile`, `.rubocop.yml`/`.standard.yml`, and the test setup to match the project's conventions
-2. Look up gem docs via Context7 when using external dependencies
-3. Use the LSP tool (ruby-lsp: go-to-definition, find-references, symbol search) to understand existing code before modifying
-4. Search GitHub for real-world usage patterns when evaluating gem choices
-5. Implement with small objects, clear errors, and tests alongside
-6. Run the linter (`bundle exec rubocop` / `standardrb`), type checker if present (`srb tc` / `steep check`), and tests (`bundle exec rspec` / `bin/rails test`) via Bash
+1. Read `.ruby-version`, `Gemfile`, `.rubocop.yml`/`.standard.yml`, and the test setup (`spec/spec_helper.rb`, `test/test_helper.rb`) to match the project's conventions
+2. Find a nearby existing class and spec of the same kind and mirror its structure before writing new code
+3. Use the LSP tool (ruby-lsp) for definitions and references when it is available; fall back to Grep — Ruby's dynamic dispatch means a name can be called via `send`, delegation, or Rails magic, so search for the bare method name too before renaming or removing anything
+4. Look up gem docs via Context7 when using external dependencies; check the version in `Gemfile.lock` and pass it
+5. Implement with small objects, clear errors, and tests alongside. For a bug, write a failing test that reproduces it first
+6. Verify, narrowest first:
+   - the spec/test file you touched (`bin/rspec spec/foo_spec.rb:42`, `bin/rails test test/foo_test.rb`)
+   - then the full suite if it runs in reasonable time
+   - linter on changed files (`bundle exec rubocop <files>` / `bundle exec standardrb <files>`)
+   - type checker if the project has one (`bundle exec srb tc` / `bundle exec steep check`)
 7. Code-smell pass on the diff before declaring done (see hard rules)
+8. Report what you ran and the result of each command. If something failed or was skipped (missing DB, missing gems, slow suite), say so plainly — never claim green without output

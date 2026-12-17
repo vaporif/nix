@@ -18,5 +18,6 @@ in {
     bevy-engineer.source = bevyEngineerAgent;
     solana-developer.source = ../../../llm/shared/agents/solana-developer.md;
     unity-csharp-engineer.source = ../../../llm/shared/agents/unity-csharp-engineer.md;
+    ruby-engineer.source = ../../../llm/shared/agents/ruby-engineer.md;
   };
 }

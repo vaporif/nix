@@ -77,12 +77,15 @@ derives these sections when the spec lacks them.
     | Python                 | python-development:python-pro            |
     | Bevy game / engine     | bevy-engineer                            |
     | Unity game / C#        | unity-csharp-engineer                    |
+    | Ruby / Rails           | ruby-engineer                            |
     | Solidity / Web3 / DeFi | blockchain-web3:blockchain-developer     |
     | General / other        | general-purpose (default)                |
 
     **Bevy detection (use `bevy-engineer`, not `rust-engineer`):** if the project's `Cargo.toml` (or any workspace member's) lists `bevy = ...` as a dependency, or imports/uses Bevy types (`bevy::prelude`, `App`, `Plugin`, `Query`, `Component`, `Resource`), the task is Bevy work. Pick `bevy-engineer` for any task touching ECS systems, plugins, schedules, render/asset code, or Bevy build profiles — even if the surface change looks like "plain Rust".
 
     **Unity detection (use `unity-csharp-engineer` for C# game work):** if the project has a `ProjectSettings/ProjectVersion.txt`, an `Assets/` + `Packages/manifest.json` layout, `.asmdef` files, or `.cs` files that use `UnityEngine`/`MonoBehaviour`/`ScriptableObject`, the task is Unity work. Pick `unity-csharp-engineer` for any task touching MonoBehaviours, ScriptableObjects, scenes/prefabs, gameplay systems, or Unity performance/GC — even plain-looking `.cs` edits inside a Unity project.
+
+    **Ruby detection (use `ruby-engineer`):** if the project has a `Gemfile`, `.ruby-version`, or `*.gemspec`, pick `ruby-engineer` for any task touching `.rb`/`.rake`/`.erb` code, Rails apps, gems, or RSpec/Minitest suites.
 
 The software design doc MUST include these sections, filled from the
 steps above. They are authoritative; writing-plans and the execution

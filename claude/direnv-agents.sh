@@ -46,6 +46,12 @@ _claude_agents_detect() {
     detected+=(rust-engineer)
   fi
 
+  # Independent of the Rust branch: a gem with a native extension is both.
+  if [[ -f Gemfile || -f .ruby-version ]] ||
+    [[ -n "$(_claude_agents_find 2 '*.gemspec' | head -n1)" ]]; then
+    detected+=(ruby-engineer)
+  fi
+
   printf '%s\n' "${detected[@]}"
 }
 

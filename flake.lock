@@ -937,17 +937,17 @@
     "review-nvim": {
       "flake": false,
       "locked": {
-        "lastModified": 1789657151,
-        "narHash": "sha256-yt5/ixbXwKzxonbwQJGUd3dPIdDeZe9E0KPiMJOK4bA=",
+        "lastModified": 1797621750,
+        "narHash": "sha256-stCl9sFDG5d7ScOVZoDhaWpNymbSkjC822KfzJ2p9M4=",
         "owner": "georgeguimaraes",
         "repo": "review.nvim",
-        "rev": "f72a347538913ac558d2440dd3899426a2dd85ae",
+        "rev": "36de4cb8bc2899a596a55dc3e9dafe2839ebfe5e",
         "type": "github"
       },
       "original": {
         "owner": "georgeguimaraes",
         "repo": "review.nvim",
-        "rev": "f72a347538913ac558d2440dd3899426a2dd85ae",
+        "rev": "36de4cb8bc2899a596a55dc3e9dafe2839ebfe5e",
         "type": "github"
       }
     },

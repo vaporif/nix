@@ -10,7 +10,7 @@
   socat,
   binName ? "claude",
 }: let
-  version = "2.1.351";
+  version = "2.1.355";
 
   platformMap = {
     "aarch64-darwin" = "darwin-arm64";
@@ -24,10 +24,10 @@
     or (throw "Claude Code is not supported on ${stdenv.hostPlatform.system}. Supported: aarch64-darwin, x86_64-darwin, x86_64-linux, aarch64-linux");
 
   nativeHashes = {
-    "darwin-arm64" = "0k33f40ww2vzxraa3wy2dqjnsi9avxgna8a44va0d1xjxr0sh68g";
-    "darwin-x64" = "034lsmfq7z7ks2mdlrwc664b7m7xvpqnfw57alzmxjp324ppgz18";
-    "linux-x64" = "0l088j27a657vh0v4qxi5wrl2fdxafascc12piw8cp8yq71ngmng";
-    "linux-arm64" = "1ndqwchfbfqss2xscd9zv4rqzbk2lgq3zzzrvpasai2n878jv29j";
+    "darwin-arm64" = "0ls8wq78ddpbhmgcylh2b26vqyaq9gkfylfhkaj5yq9xi16gqhk2";
+    "darwin-x64" = "1jby6kbkh12fyjgn0kqbd4h5b5vj1nnri3pjrhd43isnbnqyi6gy";
+    "linux-x64" = "1clfwhqh631fgvzcx3v7544pja2vkysakbam3xqcrfmxvn6m7ibl";
+    "linux-arm64" = "0iwr9m5r5grm92ibgqcsb8nsjw0nhbpkhvb8zivj9zhsps1ff8li";
   };
 
   # Primary host is the Anthropic-branded CDN; the GCS bucket is the direct

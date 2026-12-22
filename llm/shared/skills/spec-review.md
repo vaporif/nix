@@ -24,7 +24,7 @@ Then snapshot it, so the final diff shows only this run's edits even when the do
 untracked or already had uncommitted changes. Print the snapshot path; §5 needs it.
 
 ```bash
-snap=$(mktemp) && cp <doc> "$snap" && echo "$snap"
+snap=$(mktemp) && cp "<doc>" "$snap" && echo "$snap"
 ```
 
 ## 2. Round loop
@@ -33,6 +33,7 @@ Announce `Round N/10`. Repeat until step 3 says stop.
 
 **a. Find** — two `general-purpose` subagents, one message, each given only the doc
 path and "Read-only: don't change any file", so every round is a fresh look.
+If a finder fails, retry it once before merging.
 
 - **A — doc quality:** logic errors, contradictions, gaps (missing steps, edge cases,
   success criteria), ambiguity, unjustified scope.
@@ -79,7 +80,12 @@ judgment, and list it in the report as unverified.
 If the verifier's `better_fix` is sound, use it instead of the finder's, and rerun the
 con test from step b on it: a fix with a real con becomes a human-call.
 
-**d. Fix** — edit the doc for every autofix survivor, blocking and minor alike. Keep
+**d. Fix** — first mark stuck findings, and don't edit the doc for them. A blocking finding
+is stuck when it has already been fixed twice and is back, or, in round 10, when it was
+already fixed in any earlier round. It stops blocking and gets the stuck-blocker pass once
+the loop ends.
+
+Then edit the doc for every other autofix survivor, blocking and minor alike. Keep
 the author's intent and structure. Doc only — no source edits, no commits.
 
 **e. Print** — one line per fix, issue in **two sentences max**, no surrounding prose:
@@ -102,15 +108,13 @@ Round 1 — fixed 2, parked 1, refuted 2
 stuck findings never block.
 
 - Zero blocking in a round → done, even if minor ones were fixed. Otherwise start
-  the next round — keep going until a round comes back with zero critical/major.
-- A finder failed → retry it once. If it fails again, or a critical/major finding ended up
-  unverified, the round isn't clean even with zero blocking: end the round loop, go to §4,
-  and say in the report which check didn't run.
-- Reappears after being fixed twice → mark it stuck now and stop autofixing it. It no
-  longer blocks; it gets the stuck-blocker pass at the end.
-- Round 10 is the cap. Don't start round 11. A blocker that also showed up in an earlier
-  round is stuck. One first found in round 10 is fixed; report it as "fixed, not
-  re-checked".
+  the next round — keep going until a round comes back with zero blocking.
+- A finder failed twice, or a critical/major finding ended up unverified → the round isn't
+  clean. If it has blocking findings, start the next round as usual, since that reruns both
+  finders. With zero blocking, end the round loop, go to §4, and say in the report which
+  check didn't run.
+- Round 10 is the cap. Don't start round 11. Report blockers fixed in round 10 as "fixed,
+  not re-checked".
 
 **Stuck-blocker pass.** Runs once the loop ends, for every stuck finding. Autofixing it
 didn't hold, so don't just list it. Work out why and turn it into a decision for the user:
@@ -211,7 +215,7 @@ The options are still the user's decision. Don't edit the doc with a winner.
 
 Print this only after every §4 loop and the cross-check have ended.
 
-`diff -u <snapshot> <doc>`, then stuck blockers (cause + options, from the stuck-blocker
+`diff -u "<snapshot>" "<doc>"`, then stuck blockers (cause + options, from the stuck-blocker
 pass), then the parked human-calls — the point of the whole run:
 
 ```

@@ -63,8 +63,9 @@ approach the author may want. "Might not be what they meant" is not a con.
 **c. Validate** — one `general-purpose` verifier per finding, **at most 8 alive at once**.
 More than 8 findings → dispatch in waves of 8. A finished agent stays resident holding
 its whole context until stopped, so read each wave's reports, `TaskStop` every agent in
-it, and only then dispatch the next wave. Stop both finders from step a before the first
-wave. Order waves by severity so critical/major get verified first.
+it, and only then dispatch the next wave. Stop both finders from step a as soon as you've
+read their reports, even if nothing is left to verify. Order waves by severity so
+critical/major get verified first.
 
 ```
 Finding: <block>   Doc: <path>
@@ -235,8 +236,9 @@ them in Redis.
 Every parked finding and stuck blocker gets options, pros, cons, and one `→` recommendation. A
 recommendation without a stated reason isn't one.
 
-Mark an unsettled finding `UNSETTLED after N challenges` in its heading, and say in one
-line which options kept beating each other and what fact or preference would decide it.
+Mark an unsettled finding `UNSETTLED after N challenges` in its heading, and say why in one
+line: which options kept beating each other and what fact or preference would decide it,
+what kept being amended, or how many challenges failed or were discarded.
 
 Put cross-check conflicts above the findings they affect, since they change how to pick:
 

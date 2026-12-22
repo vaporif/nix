@@ -23,7 +23,7 @@ fmt-lua:
 # Lint nix files (fast: formatting + static analysis only)
 lint-nix:
     alejandra --check . --exclude ./result --exclude ./.direnv --exclude ./.claude/worktrees
-    statix check -i .direnv .claude/worktrees
+    statix check -i .direnv -i .claude/worktrees
     deadnix --fail --exclude result .claude/worktrees -- .
 
 # Full flake check (slow: evaluates every config, builds VM tests)

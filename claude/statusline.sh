@@ -75,7 +75,7 @@ CONTEXT_SIZE=$(jq_r '.context_window.context_window_size // empty')
 USED_PCT=$(jq_r '.context_window.used_percentage // empty')
 USAGE=$(jq_val '.context_window.current_usage // null')
 
-VIRTUAL_LIMIT=200000
+VIRTUAL_LIMIT=400000
 
 if [[ "${USAGE}" != "null" ]] && [[ -n "${USAGE}" ]]; then
   CURRENT=$(echo "${USAGE}" | jq '.input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens')
@@ -86,24 +86,20 @@ else
   TOKEN_DISPLAY="0.0${DIM}k${RESET}"
 fi
 
-# Determine if extended context (>200K)
+# Determine if extended context (beyond the virtual limit)
 IS_EXTENDED=false
 if [[ -n "${CONTEXT_SIZE}" ]] && [[ "${CONTEXT_SIZE}" != "null" ]] && [[ "${CONTEXT_SIZE}" -gt "${VIRTUAL_LIMIT}" ]]; then
   IS_EXTENDED=true
 fi
 
 if [[ "${IS_EXTENDED}" = true ]]; then
-  # Extended context: show usage against 200K virtual limit, plus real limit
+  # Extended context: show usage against the virtual limit, plus real limit
   PERCENT=$((CURRENT * 100 / VIRTUAL_LIMIT))
   [[ "${PERCENT}" -gt 100 ]] && PERCENT=100
-  CTX_LIMIT_DISPLAY="/200${DIM}K${RESET}"
+  CTX_LIMIT_DISPLAY="/$((VIRTUAL_LIMIT / 1000))${DIM}K${RESET}"
 
-  # Real context percentage
-  if [[ -n "${USED_PCT}" ]] && [[ "${USED_PCT}" != "null" ]]; then
-    REAL_PERCENT="${USED_PCT%%.*}"
-  else
-    REAL_PERCENT=$((CURRENT * 100 / CONTEXT_SIZE))
-  fi
+  # used_percentage is relative to the auto-compact window, not the model window
+  REAL_PERCENT=$((CURRENT * 100 / CONTEXT_SIZE))
   REAL_CTX_LIMIT=$(awk "BEGIN {v=${CONTEXT_SIZE}/1000000; if (v==int(v)) printf \"%d\", v; else printf \"%.1f\", v}")
   REAL_CTX_COLOR=$(context_color "${REAL_PERCENT}")
   REAL_CTX_DISPLAY=" ${REAL_CTX_COLOR}${REAL_CTX_LIMIT}M:${REAL_PERCENT}%${RESET}"
@@ -132,7 +128,7 @@ fi
 
 CTX_COLOR=$(context_color "${PERCENT}")
 
-# Context quality badges (based on 200K percentage for extended, real for standard)
+# Context quality badges (based on virtual-limit percentage for extended, real for standard)
 COMPACT_BADGE=""
 if [[ "${PERCENT}" -ge 80 ]]; then
   COMPACT_BADGE=" ${BRICK_BOLD}💥${RESET}"

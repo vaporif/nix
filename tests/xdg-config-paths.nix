@@ -1,6 +1,6 @@
 # Integration test for XDG config path substitution.
-# Verifies that @configPath@ and @agentDeckPath@ placeholders
-# are replaced in wezterm and yazi configs at build time.
+# Verifies that @configPath@ placeholders are replaced in the yazi config at
+# build time, and that disabled wezterm installs no config.
 {
   pkgs,
   home-manager,
@@ -45,25 +45,16 @@ import ./run-vm-test.nix pkgs {
   in ''
     machine.wait_for_unit("multi-user.target")
 
-    # Test 1: wezterm config exists
-    machine.succeed("test -f ${weztermConf}")
+    # Test 1: wezterm is disabled, so no config is installed
+    machine.fail("test -e ${weztermConf}")
 
-    # Test 2: No unreplaced @configPath@ in wezterm config
-    machine.fail("grep -q '@configPath@' ${weztermConf}")
-
-    # Test 3: No unreplaced @agentDeckPath@ in wezterm config
-    machine.fail("grep -q '@agentDeckPath@' ${weztermConf}")
-
-    # Test 4: Substituted configPath value is present in wezterm config
-    machine.succeed("grep -q '/home/testuser/.config/nix-darwin' ${weztermConf}")
-
-    # Test 5: yazi keymap exists
+    # Test 2: yazi keymap exists
     machine.succeed("test -f ${yaziKeymap}")
 
-    # Test 6: No unreplaced @configPath@ in yazi keymap
+    # Test 3: No unreplaced @configPath@ in yazi keymap
     machine.fail("grep -q '@configPath@' ${yaziKeymap}")
 
-    # Test 7: Substituted configPath value is present in yazi keymap
+    # Test 4: Substituted configPath value is present in yazi keymap
     machine.succeed("grep -q '/home/testuser/.config/nix-darwin' ${yaziKeymap}")
   '';
 }

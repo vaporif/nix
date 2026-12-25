@@ -158,6 +158,7 @@
           g = "lazygit";
           ls = "eza -a";
           e = "nvim";
+          b = "btop";
           x = "exit";
           rv = "tuicr";
           mcp-scan = "${lib.getExe pkgs.uv} tool run mcp-scan@latest";
@@ -173,6 +174,13 @@
         ''
           ulimit -Sn 4096
           ulimit -Sl unlimited
+
+          # A thread pool per prompt costs more than the git work it splits up.
+          export STARSHIP_NUM_THREADS=1
+
+          # Hook widgets once, not on every prompt: all plugins load from .zshrc.
+          # After adding a widget by hand, run _zsh_autosuggest_bind_widgets.
+          ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
           # Only set sensitive vars outside agent sandboxes
           if [[ -z "''${CLAUDE_SANDBOX:-}" && -z "''${CODEX_SANDBOX:-}" ]]; then

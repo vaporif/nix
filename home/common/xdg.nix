@@ -16,8 +16,10 @@
     '')
     cfg.yaziBookmarks;
 in {
+  # Off on every host: the terminal is Ghostty + tmux, and the zsh hooks start
+  # several processes per prompt. Everything wezterm below follows this.
   programs.wezterm = {
-    enable = true;
+    enable = false;
     enableZshIntegration = true;
     extraConfig = builtins.replaceStrings ["@configPath@" "@agentDeckPath@"] [cfg.configPath "${inputs.wezterm-agent-deck}/plugin/init.lua"] (builtins.readFile ../../config/wezterm/init.lua);
   };
@@ -27,7 +29,7 @@ in {
   # hence "can't find terminal definition for wezterm" and a broken keymap until
   # a second shell inherits TERMINFO_DIRS. ~/.terminfo is the one dir ncurses
   # always searches without any env var, so mirror the entry there.
-  home.file.".terminfo" = {
+  home.file.".terminfo" = lib.mkIf config.programs.wezterm.enable {
     source = "${pkgs.wezterm.terminfo}/share/terminfo";
     recursive = true;
   };
@@ -48,7 +50,7 @@ in {
       source = inputs.augment-command-yazi;
       recursive = true;
     };
-    "wezterm/colors/earthtone-light.toml".source = "${inputs.earthtone-nvim}/extras/wezterm_light.toml";
-    "wezterm/colors/earthtone-dark.toml".source = "${inputs.earthtone-nvim}/extras/wezterm_dark.toml";
+    "wezterm/colors/earthtone-light.toml" = lib.mkIf config.programs.wezterm.enable {source = "${inputs.earthtone-nvim}/extras/wezterm_light.toml";};
+    "wezterm/colors/earthtone-dark.toml" = lib.mkIf config.programs.wezterm.enable {source = "${inputs.earthtone-nvim}/extras/wezterm_dark.toml";};
   };
 }

@@ -196,19 +196,22 @@
           # that ran 10s+, so quick ones never flash. Interactive programs are
           # skipped, since "running" would just mean "open". A running command
           # that goes quiet trips monitor-silence, which the format shows as
-          # possibly waiting for input.
+          # possibly waiting for input. `exit` is skipped because no prompt
+          # follows to clear its state, so a closed split would leave it behind.
           if [[ -n "''${TMUX:-}" && -n "''${TMUX_PANE:-}" ]]; then
             zmodload zsh/datetime
             typeset -g _sh_started=0
             typeset -ga _sh_interactive=(
               nvim vim vi less man more htop btop top watch fzf
               a ar claude claude-sandboxed o or ox codex codex-sandboxed
-              weechat yazi lazygit tig ssh mosh tmux
+              weechat yazi lazygit tig ssh mosh tmux exit
             )
 
             _sh_preexec() {
-              local typed=''${''${(z)1}[1]} expanded=''${''${(z)2}[1]}
-              if (( ''${_sh_interactive[(Ie)$typed]} || ''${_sh_interactive[(Ie)$expanded]} )); then
+              # Arrays, since [1] on a nested (z) split of a single word is
+              # that word's first letter.
+              local -a typed=(''${(z)1}) expanded=(''${(z)2})
+              if (( ''${_sh_interactive[(Ie)$typed[1]]} || ''${_sh_interactive[(Ie)$expanded[1]]} )); then
                 _sh_started=0
                 tmux set -wu -t "$TMUX_PANE" @sh 2>/dev/null
                 return

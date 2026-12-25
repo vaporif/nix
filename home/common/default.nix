@@ -31,9 +31,17 @@
     "#{?${isState "·"},#[fg=${c.base03}]· ,"
     "}}}}"
   ];
-  windowName = "#{s/^(⠿|[?]|✓|·) //:window_name}";
   shellName = "#{b:pane_current_path}#{?#{@branch}, #{@branch},}";
   autoName = "#{?pane_in_mode,[tmux],#{?#{m/r:^(zsh|bwrap|[.]?claude.*)$,#{pane_current_command}},${shellName},#{pane_current_command}}}#{?pane_dead,[dead],}";
+  # Label drawn for a window, worked out from its active pane on every redraw.
+  # #W alone goes stale: Claude's rename (ESC k) pins it for every pane in the
+  # window, and tmux only recalculates it when a pane prints, which misses a
+  # git label that arrives after the prompt. A pane running Claude is named by
+  # the title its hook set; a window you renamed by hand keeps that name.
+  glyphPrefix = "^(⠿|[?]|✓|·) ";
+  isClaudePane = "#{&&:#{!=:#{pane_current_command},zsh},#{m/r:${glyphPrefix},#{pane_title}}}";
+  isManualName = "#{&&:#{==:#{automatic-rename},0},#{==:#{m/r:${glyphPrefix},#{window_name}},0}}";
+  windowName = "#{?${isManualName},#{window_name},#{?${isClaudePane},#{s/${glyphPrefix}//:pane_title},${autoName}}}";
   countState = glyph: "#{n:#{W:#{?${isState glyph},x,}}}";
   # Shell command state from the zsh hooks in shell.nix, read from the @sh
   # window option. Distinct glyphs and colors from Claude's set above. "Quiet"

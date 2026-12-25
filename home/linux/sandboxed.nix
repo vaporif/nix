@@ -30,17 +30,114 @@
     export CARGO_BUILD_JOBS
   '';
 
-  # Prepended to the sandbox PATH. SCHED_IDLE is inherited, so rustc, build
-  # scripts and their cc1plus all yield to the agent's own TUI. Putting the
-  # whole slice at idle instead starved the TUI along with its builds.
-  cargoIdle = pkgs.writeShellScriptBin "cargo" ''
+  # Prepended to the sandbox PATH. Two jobs:
+  # - SCHED_IDLE is inherited, so rustc, build scripts and their cc1plus all
+  #   yield to the agent's own TUI. Putting the whole slice at idle instead
+  #   starved the TUI along with its builds.
+  # - Compiling commands take one of `cargoSlots` locks shared by every
+  #   sandbox. CARGO_BUILD_JOBS is per cargo, so without this a dozen cargos
+  #   fill agents.slice and the TUIs thrash on their own evicted code pages.
+  cargoSlots = 2;
+  cargoShim = pkgs.writeShellScriptBin "cargo" ''
     self="$(readlink -f "$0")"
+    real=
     while IFS= read -r candidate; do
       [[ "$(readlink -f "$candidate")" == "$self" ]] && continue
-      exec ${lib.getExe' pkgs.util-linux "chrt"} --idle 0 "$candidate" "$@"
+      real="$candidate"
+      break
     done < <(type -ap cargo)
-    echo "cargo: not found on PATH" >&2
+    if [[ -z "$real" ]]; then
+      echo "cargo: not found on PATH" >&2
+      exit 127
+    fi
+    run=(${lib.getExe' pkgs.util-linux "chrt"} --idle 0 "$real" "$@")
+
+    subcommand=
+    skip=
+    for arg in "$@"; do
+      if [[ -n "$skip" ]]; then
+        skip=
+        continue
+      fi
+      case "$arg" in
+        --config | --color | -C | -Z) skip=1 ;;
+        -* | +*) ;;
+        *)
+          subcommand="$arg"
+          break
+          ;;
+      esac
+    done
+
+    # `run` (and aliases of it, like xtask) takes no slot: it can be a server
+    # that never exits. Cargos it starts through PATH still take their own.
+    case "$subcommand" in
+      b | build | c | check | t | test | bench | d | doc | clippy | fix | \
+        rustc | rustdoc | install | nextest | llvm-cov | miri | mutants) ;;
+      *) exec "''${run[@]}" ;;
+    esac
+
+    # A cargo below a slot holder must not wait for a second slot.
+    slots="$HOME/.cache/agent-cargo-slots"
+    if [[ -n "''${AGENT_CARGO_SLOT:-}" || ! -d "$slots" ]]; then
+      exec "''${run[@]}"
+    fi
+
+    waiting=
+    while true; do
+      for ((i = 1; i <= ${toString cargoSlots}; i++)); do
+        exec {lock}>"$slots/$i" || exec "''${run[@]}"
+        if ${lib.getExe' pkgs.util-linux "flock"} --nonblock "$lock"; then
+          # The lock lives in this shell and is closed for cargo: a daemon
+          # started by the build (sccache) would otherwise hold it forever.
+          AGENT_CARGO_SLOT="$i" "''${run[@]}" {lock}>&-
+          exit
+        fi
+        exec {lock}>&-
+      done
+      if [[ -z "$waiting" ]]; then
+        echo "cargo: waiting for one of ${toString cargoSlots} build slots shared by all agent sandboxes" >&2
+        waiting=1
+      fi
+      ${lib.getExe' pkgs.coreutils "sleep"} 1
+    done
+  '';
+
+  # `nix develop -c just ...` reaches cargo without any bash in between, so
+  # run the command through one to have BASH_ENV applied.
+  nixShim = pkgs.writeShellScriptBin "nix" ''
+    self="$(readlink -f "$0")"
+    args=("$@")
+    if [[ "''${1:-}" == develop ]]; then
+      for ((i = 1; i < $#; i++)); do
+        case "''${args[i]}" in
+          -c | --command)
+            args=("''${args[@]:0:i+1}" ${lib.getExe pkgs.bash} -c 'exec "$@"' bash "''${args[@]:i+1}")
+            break
+            ;;
+        esac
+      done
+    fi
+    while IFS= read -r candidate; do
+      [[ "$(readlink -f "$candidate")" == "$self" ]] && continue
+      exec "$candidate" "''${args[@]}"
+    done < <(type -ap nix)
+    echo "nix: not found on PATH" >&2
     exit 127
+  '';
+
+  agentShims = pkgs.symlinkJoin {
+    name = "agent-shims";
+    paths = [cargoShim nixShim];
+  };
+
+  # Dev shells prepend their toolchain to PATH, which hides the shims. Every
+  # non-interactive bash sources this and puts them back in front.
+  shimEnv = pkgs.writeText "agent-shim-env" ''
+    case "$PATH" in
+      ${agentShims}/bin:*) ;;
+      *) PATH="${agentShims}/bin:$PATH" ;;
+    esac
   '';
 
   # Claude Code runs every Bash tool call, hook and stdio MCP server as
@@ -74,7 +171,7 @@
     SCCACHE_SERVER_UDS=/tmp/sccache.sock
     export SCCACHE_SERVER_UDS
 
-    mkdir -p "$HOME/.claude" "$HOME/.cache/nix" "$HOME/.cache/huggingface" "$HOME/.cache/sccache"
+    mkdir -p "$HOME/.claude" "$HOME/.cache/nix" "$HOME/.cache/huggingface" "$HOME/.cache/sccache" "$HOME/.cache/agent-cargo-slots"
 
     args=(
       --unshare-ipc
@@ -128,6 +225,7 @@
     bind_rw "$HOME/.cache/nix"
     bind_rw "$HOME/.cache/huggingface"
     bind_rw "$HOME/.cache/sccache"
+    bind_rw "$HOME/.cache/agent-cargo-slots"
     bind_rw "$HOME/.cargo"
     bind_rw "$HOME/repos"
     bind_ro "$HOME/.local/share/gh"
@@ -182,7 +280,8 @@
       --setenv HOME "$HOME"
       --setenv USER "''${USER:-$(id -un)}"
       --setenv TERM "''${TERM:-xterm-256color}"
-      --setenv PATH "${cargoIdle}/bin:''${PATH}"
+      --setenv PATH "${agentShims}/bin:''${PATH}"
+      --setenv BASH_ENV "${shimEnv}"
       --setenv SHELL "''${SHELL:-/bin/sh}"
       --setenv CLAUDE_CODE_SHELL_PREFIX "${shellNice}"
     )
@@ -217,7 +316,7 @@
     SCCACHE_SERVER_UDS=/tmp/sccache.sock
     export SCCACHE_SERVER_UDS
 
-    mkdir -p "$HOME/.codex" "$HOME/.cache/nix" "$HOME/.cache/huggingface" "$HOME/.cache/sccache" "$HOME/.ferrex"
+    mkdir -p "$HOME/.codex" "$HOME/.cache/nix" "$HOME/.cache/huggingface" "$HOME/.cache/sccache" "$HOME/.cache/agent-cargo-slots" "$HOME/.ferrex"
 
     args=(
       --unshare-ipc
@@ -262,6 +361,7 @@
     bind_rw "$HOME/.cache/nix"
     bind_rw "$HOME/.cache/huggingface"
     bind_rw "$HOME/.cache/sccache"
+    bind_rw "$HOME/.cache/agent-cargo-slots"
     bind_rw "$HOME/.cargo"
     bind_rw "$HOME/.ferrex"
     bind_rw "$HOME/repos"
@@ -303,7 +403,8 @@
       --setenv HOME "$HOME"
       --setenv USER "''${USER:-$(id -un)}"
       --setenv TERM "''${TERM:-xterm-256color}"
-      --setenv PATH "${cargoIdle}/bin:''${PATH}"
+      --setenv PATH "${agentShims}/bin:''${PATH}"
+      --setenv BASH_ENV "${shimEnv}"
       --setenv SHELL "''${SHELL:-/bin/sh}"
     )
     for var in LANG LC_ALL SSH_AUTH_SOCK \

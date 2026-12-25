@@ -45,8 +45,7 @@ if [ -n "${glyph:-}" ]; then
   label="claude"
   if [ -n "$cwd" ]; then
     label=$(basename "$cwd")
-    branch=$(git -C "$cwd" symbolic-ref --quiet --short HEAD 2>/dev/null) ||
-      branch=$(git -C "$cwd" rev-parse --short HEAD 2>/dev/null) || branch=""
+    branch=$(git-tab-label "$cwd" 2>/dev/null) || branch=""
     label="$label${branch:+ $branch}"
   fi
   title="$glyph $label"

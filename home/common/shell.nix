@@ -234,13 +234,30 @@
               return 0
             }
 
-            # Branch (or short hash when detached) for the tab name, read by
-            # automatic-rename-format. Per pane, so splits can differ.
+            # Branch plus uncommitted/unpushed marks for the tab name, read by
+            # automatic-rename-format. Per pane, so splits can differ. git
+            # status is slow in big repos, so the prompt doesn't wait for it:
+            # zle calls _sh_branch_ready once the label arrives. The next
+            # prompt drops a label still pending from the previous one.
+            typeset -g _sh_branch_fd=""
             _sh_branch() {
-              local ref
-              ref=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) ||
-                ref=$(git rev-parse --short HEAD 2>/dev/null) || ref=""
-              tmux set -p -t "$TMUX_PANE" @branch "$ref" 2>/dev/null
+              local fd=$_sh_branch_fd
+              if [[ -n "$fd" ]]; then
+                zle -F $fd
+                exec {fd}<&-
+              fi
+              exec {_sh_branch_fd}< <(git-tab-label "$PWD" 2>/dev/null)
+              zle -F $_sh_branch_fd _sh_branch_ready
+              return 0
+            }
+
+            _sh_branch_ready() {
+              local fd=$1 label=""
+              IFS= read -r label <&$fd
+              zle -F $fd
+              exec {fd}<&-
+              _sh_branch_fd=""
+              tmux set -p -t "$TMUX_PANE" @branch "$label" 2>/dev/null
               return 0
             }
 

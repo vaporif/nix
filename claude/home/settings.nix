@@ -28,6 +28,7 @@
   # on darwin the wrapper keeps the inherited PATH, which finds /bin/ps.
   tabStateScript = let
     script = pkgs.writeShellScriptBin "claude-tab-state" (builtins.readFile ../tab-state.sh);
+    gitTabLabel = pkgs.writeShellScriptBin "git-tab-label" (builtins.readFile ../../scripts/git-tab-label.sh);
   in
     pkgs.symlinkJoin {
       name = "claude-tab-state";
@@ -35,7 +36,7 @@
       buildInputs = [pkgs.makeWrapper];
       postBuild = ''
         wrapProgram $out/bin/claude-tab-state \
-          --prefix PATH : ${lib.makeBinPath ([pkgs.jq pkgs.coreutils pkgs.git] ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.procps)}
+          --prefix PATH : ${lib.makeBinPath ([pkgs.jq pkgs.coreutils pkgs.git gitTabLabel] ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.procps)}
       '';
     };
 

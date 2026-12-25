@@ -117,6 +117,12 @@ in {
         inputNeededNotifEnabled = true;
         agentPushNotifEnabled = true;
         enabledMcpjsonServers = ["unity-mcp"];
+        # Empty strings hide the trailer; unset fields fall back to the default text.
+        attribution = {
+          commit = "";
+          pr = "";
+          sessionUrl = false;
+        };
         inherit (cfg.claude) enabledPlugins;
         statusLine = {
           type = "command";

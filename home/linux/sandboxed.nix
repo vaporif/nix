@@ -30,13 +30,31 @@
     export CARGO_BUILD_JOBS
   '';
 
-  # Prepended to the sandbox PATH. Two jobs:
+  # Runs its arguments in agentbuilds.slice, which has its own memory limit.
+  # Going over MemoryHigh stalls every process in the slice, so work sharing
+  # agents.slice with the TUIs froze them too. Falls back to running in place
+  # when the user manager is unreachable; the probe is what makes that safe,
+  # since a failed `systemd-run` never reaches the command.
+  buildScope = pkgs.writeShellScript "agent-build-scope" ''
+    if [[ -z "''${AGENT_BUILD_SCOPE:-}" ]]; then
+      scope=(${lib.getExe' pkgs.systemd "systemd-run"} --user --scope --quiet --collect --slice=agentbuilds.slice -p OOMPolicy=continue --)
+      if ${lib.getExe' pkgs.coreutils "timeout"} 5 "''${scope[@]}" ${lib.getExe' pkgs.coreutils "true"} </dev/null &>/dev/null; then
+        export AGENT_BUILD_SCOPE=1
+        exec "''${scope[@]}" "$@"
+      fi
+    fi
+    exec "$@"
+  '';
+
+  # Prepended to the sandbox PATH. Three jobs:
+  # - Everything cargo starts runs in agentbuilds.slice. Claude's Bash calls
+  #   are already there (see shellNice); this covers Codex.
   # - SCHED_IDLE is inherited, so rustc, build scripts and their cc1plus all
   #   yield to the agent's own TUI. Putting the whole slice at idle instead
   #   starved the TUI along with its builds.
   # - Compiling commands take one of `cargoSlots` locks shared by every
   #   sandbox. CARGO_BUILD_JOBS is per cargo, so without this a dozen cargos
-  #   fill agents.slice and the TUIs thrash on their own evicted code pages.
+  #   fill agentbuilds.slice and none of them makes progress.
   cargoSlots = 2;
   cargoShim = pkgs.writeShellScriptBin "cargo" ''
     self="$(readlink -f "$0")"
@@ -50,7 +68,7 @@
       echo "cargo: not found on PATH" >&2
       exit 127
     fi
-    run=(${lib.getExe' pkgs.util-linux "chrt"} --idle 0 "$real" "$@")
+    run=(${buildScope} ${lib.getExe' pkgs.util-linux "chrt"} --idle 0 "$real" "$@")
 
     subcommand=
     skip=
@@ -145,8 +163,15 @@
   # ast-grep, test runners and anything else an agent starts lose each CPU to
   # the TUIs instead of starving them. ionice is left out: the VM's disks use
   # the `none` scheduler, which ignores it.
+  #
+  # Bash tool calls, recognized by the shell snapshot they source, also move to
+  # agentbuilds.slice. Hooks and MCP servers stay: Claude blocks on those.
   shellNice = pkgs.writeShellScript "claude-shell-nice" ''
-    exec ${lib.getExe' pkgs.coreutils "nice"} -n 10 ${lib.getExe pkgs.bash} -c "$1"
+    run=(${lib.getExe' pkgs.coreutils "nice"} -n 10 ${lib.getExe pkgs.bash} -c "$1")
+    case "$1" in
+      */shell-snapshots/*) exec ${buildScope} "''${run[@]}" ;;
+    esac
+    exec "''${run[@]}"
   '';
 
   claudeLinux = pkgs.writeShellScriptBin "claude-sandboxed" ''
@@ -269,6 +294,9 @@
     fi
 
     # D-Bus for gh keyring (Secret Service API)
+    # Known gap: this is the whole user bus, so an agent can also ask systemd to
+    # start processes outside the sandbox. buildScope relies on that access; if
+    # it is closed, builds still run but share the limit of agents.slice again.
     dbus_sock="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
     if [[ -S "$dbus_sock" ]]; then
       args+=(--bind "$dbus_sock" "$dbus_sock")
@@ -392,6 +420,7 @@
     fi
 
     # D-Bus for gh keyring (Secret Service API)
+    # Known gap: also a way out of the sandbox, see claudeLinux.
     dbus_sock="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
     if [[ -S "$dbus_sock" ]]; then
       args+=(--bind "$dbus_sock" "$dbus_sock")
@@ -420,19 +449,36 @@
   claudePlain = pkgs.writeShellScriptBin "claude-sandboxed" ''exec ${claude} "$@"'';
   codexPlain = pkgs.writeShellScriptBin "codex-sandboxed" ''exec ${codex} "$@"'';
 in {
-  config.systemd.user.slices.agents = lib.mkIf cfg.claude.sandbox {
-    Unit.Description = "Sandboxed coding agents";
-    Slice = {
-      MemoryHigh = "9G";
-      # Keeps the agents' working set (TUIs included) from being reclaimed
-      # first whenever the host session needs memory.
-      MemoryLow = "1G";
-      MemorySwapMax = lib.mkIf (cfg.claude.agentLimits.swapMax != null) cfg.claude.agentLimits.swapMax;
-      # Low but not idle: "idle" also starved the agent TUIs inside the slice.
-      # Builds are demoted per process by the cargo shim instead. IOWeight is
-      # left at the default: a low weight stalled the TUIs' swap-ins far more
-      # than it slowed the builds.
-      CPUWeight = 20;
+  config.systemd.user.slices = lib.mkIf cfg.claude.sandbox {
+    agents = {
+      Unit.Description = "Sandboxed coding agents";
+      Slice = {
+        MemoryHigh = "9G";
+        # Keeps the agents' working set (TUIs included) from being reclaimed
+        # first whenever the host session needs memory.
+        MemoryLow = "1G";
+        MemorySwapMax = lib.mkIf (cfg.claude.agentLimits.swapMax != null) cfg.claude.agentLimits.swapMax;
+        # Low but not idle: "idle" also starved the agent TUIs inside the slice.
+        # Builds are demoted per process by the cargo shim instead. IOWeight is
+        # left at the default: a low weight stalled the TUIs' swap-ins far more
+        # than it slowed the builds.
+        CPUWeight = 20;
+      };
+    };
+
+    # A sibling of agents.slice, not a child (which "agents-builds" would be): a
+    # parent over its MemoryHigh stalls the children too.
+    agentbuilds = {
+      Unit.Description = "Commands and builds started by sandboxed agents";
+      Slice = {
+        MemoryHigh = "7G";
+        # Backstop: past this the kernel kills one process in the slice, rather
+        # than leaving builds that cannot fit stalled forever.
+        MemoryMax = "9G";
+        MemorySwapMax = lib.mkIf (cfg.claude.agentLimits.swapMax != null) cfg.claude.agentLimits.swapMax;
+        # Below agents.slice, so the TUIs win the CPU.
+        CPUWeight = 5;
+      };
     };
   };
 

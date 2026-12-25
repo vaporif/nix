@@ -35,7 +35,7 @@
       buildInputs = [pkgs.makeWrapper];
       postBuild = ''
         wrapProgram $out/bin/claude-tab-state \
-          --prefix PATH : ${lib.makeBinPath ([pkgs.jq pkgs.coreutils] ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.procps)}
+          --prefix PATH : ${lib.makeBinPath ([pkgs.jq pkgs.coreutils pkgs.git] ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.procps)}
       '';
     };
 

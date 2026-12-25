@@ -32,6 +32,8 @@
     "}}}}"
   ];
   windowName = "#{s/^(⠿|[?]|✓|·) //:window_name}";
+  shellName = "#{b:pane_current_path}#{?#{@branch}, #{@branch},}";
+  autoName = "#{?pane_in_mode,[tmux],#{?#{m/r:^(zsh|bwrap|[.]?claude.*)$,#{pane_current_command}},${shellName},#{pane_current_command}}}#{?pane_dead,[dead],}";
   countState = glyph: "#{n:#{W:#{?${isState glyph},x,}}}";
   # Shell command state from the zsh hooks in shell.nix, read from the @sh
   # window option. Distinct glyphs and colors from Claude's set above. "Quiet"
@@ -196,6 +198,11 @@ in {
         # hook needs this: it runs in the VM over ssh, where the tmux CLI is
         # unreachable, so the state glyph can only arrive as an escape.
         set -g allow-rename on
+        # A pane sitting at the shell is named "dir branch" (@branch comes from
+        # the zsh hook in shell.nix); anything else keeps its command name.
+        # Sandboxed agents count as the shell: tmux would call them "bwrap"
+        # whenever Claude's own title is not in effect.
+        set -g automatic-rename-format "${autoName}"
         # Size windows to the clients viewing them, not the smallest client
         # attached; otherwise a second client makes full-screen TUIs tear.
         setw -g aggressive-resize on

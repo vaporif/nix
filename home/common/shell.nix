@@ -226,9 +226,20 @@
               return 0
             }
 
+            # Branch (or short hash when detached) for the tab name, read by
+            # automatic-rename-format. Per pane, so splits can differ.
+            _sh_branch() {
+              local ref
+              ref=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) ||
+                ref=$(git rev-parse --short HEAD 2>/dev/null) || ref=""
+              tmux set -p -t "$TMUX_PANE" @branch "$ref" 2>/dev/null
+              return 0
+            }
+
             autoload -Uz add-zsh-hook
             add-zsh-hook preexec _sh_preexec
             add-zsh-hook precmd _sh_precmd
+            add-zsh-hook precmd _sh_branch
           fi
         ''
         + lib.optionalString config.custom.claude.enable (let

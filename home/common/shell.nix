@@ -161,6 +161,8 @@
           b = "btop";
           x = "exit";
           rv = "tuicr";
+          # Skips pre-push hooks.
+          gpp = "git push --no-verify";
           mcp-scan = "${lib.getExe pkgs.uv} tool run mcp-scan@latest";
           init-solana = "nix flake init -t github:vaporif/nix-devshells#solana";
           init-rust = "nix flake init -t github:vaporif/nix-devshells#rust";

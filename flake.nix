@@ -110,7 +110,7 @@
       flake = false;
     };
     review-nvim = {
-      url = "github:georgeguimaraes/review.nvim/f72a347538913ac558d2440dd3899426a2dd85ae";
+      url = "github:georgeguimaraes/review.nvim/0408bcc5d33b692fc783ccb89ce7137460fbbbfb";
       flake = false;
     };
 

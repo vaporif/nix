@@ -87,6 +87,16 @@ in
       doCheck = false;
     });
 
+    # better-sqlite3 11.10 calls v8::Object::GetPrototype, removed in Node 26's V8.
+    # Drop once promptfoo ships a better-sqlite3 that builds on the default Node.
+    promptfoo = prev.promptfoo.override {
+      buildNpmPackage = prev.buildNpmPackage.override {nodejs = prev.nodejs_24;};
+    };
+
+    # nixd 2.9.4 doesn't compile against LLVM 23 (ParseCommandLineOptions gained
+    # a VFS parameter). Drop once the lock includes NixOS/nixpkgs#606829.
+    nixd = prev.nixd.override {llvmPackages = prev.llvmPackages_21;};
+
     # Disable ffmpeg due to CVEs (video previews disabled in yazi.toml anyway)
     yazi = prev.yazi.override {
       optionalDeps = with prev; [
